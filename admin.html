@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Admin — Tasks</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="admin-layout">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="logo">TM</div>
+          <div style="margin-left:10px">
+            <div class="app-title" style="font-size:1rem">Admin</div>
+            <div class="note" style="font-size:.8rem">Manage assignments & tasks</div>
+          </div>
+        </div>
+
+        <nav style="margin-top:18px;display:flex;flex-direction:column;gap:10px">
+          <button id="assignBtn" class="sidebar-btn">Assign assignment</button>
+          <button id="viewAssignBtn" class="sidebar-btn">View assignment</button>
+          <button id="refreshTasks" class="sidebar-btn">Refresh tasks</button>
+          <button id="logout" class="sidebar-btn ghost">Logout</button>
+        </nav>
+      </aside>
+
+      <main class="panel card">
+        <h1>All Tasks</h1>
+        <div id="status"></div>
+        <ul id="tasksList" class="tasks-list"></ul>
+        <h2 style="margin-top:18px">Assignments</h2>
+        <ul id="assignmentsList" class="tasks-list"></ul>
+        <!-- Table view for assignments (hidden by default) -->
+        <div id="assignmentsTableContainer" style="display:none;margin-top:12px;overflow:auto">
+          <table id="assignmentsTable" class="assignments-table" style="width:100%;border-collapse:collapse">
+            <thead>
+              <tr>
+                <th data-field="id" style="text-align:left;padding:8px;border-bottom:1px solid #e6e6e6">ID <span class="sort-indicator"></span></th>
+                <th data-field="name" style="text-align:left;padding:8px;border-bottom:1px solid #e6e6e6">Name <span class="sort-indicator"></span></th>
+                <th data-field="description" style="text-align:left;padding:8px;border-bottom:1px solid #e6e6e6">Description <span class="sort-indicator"></span></th>
+                <th data-field="deadline" style="text-align:left;padding:8px;border-bottom:1px solid #e6e6e6">Deadline <span class="sort-indicator"></span></th>
+                <th data-field="totalMark" style="text-align:left;padding:8px;border-bottom:1px solid #e6e6e6">Total <span class="sort-indicator"></span></th>
+                <th data-field="createdBy" style="text-align:left;padding:8px;border-bottom:1px solid #e6e6e6">Created By <span class="sort-indicator"></span></th>
+                <th data-field="createdAt" style="text-align:left;padding:8px;border-bottom:1px solid #e6e6e6">Created At <span class="sort-indicator"></span></th>
+                <th style="text-align:right;padding:8px;border-bottom:1px solid #e6e6e6">Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div class="pager" id="assignPager" style="display:flex;justify-content:flex-end;align-items:center;padding-top:6px">
+            <div style="flex:1;color:var(--muted)"><small id="assignCount"></small></div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button id="assignPrev">Prev</button>
+              <span id="assignPageInfo" style="min-width:80px;text-align:center"></span>
+              <button id="assignNext">Next</button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Edit assignment modal -->
+        <div id="editAssignModal" class="modal" aria-hidden="true">
+          <div class="modal-content">
+            <h2>Edit Assignment</h2>
+            <form id="editAssignForm">
+              <input type="hidden" id="editAsmId">
+              <label for="editAsmName">Assignment name</label>
+              <input id="editAsmName" name="editAsmName" type="text" required>
+
+              <label for="editAsmDesc">Description</label>
+              <textarea id="editAsmDesc" name="editAsmDesc" rows="4"></textarea>
+
+              <label for="editAsmDeadline">Deadline</label>
+              <input id="editAsmDeadline" name="editAsmDeadline" type="date" required>
+
+              <label for="editAsmTotal">Total mark</label>
+              <input id="editAsmTotal" name="editAsmTotal" type="number" min="0" required>
+
+              <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+                <button type="button" id="cancelEdit" class="ghost">Cancel</button>
+                <button type="submit">Save</button>
+              </div>
+            </form>
+            <div id="editMsg" style="margin-top:10px;color:var(--muted)"></div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Assignment modal (frontend only) -->
+      <div id="assignModal" class="modal" aria-hidden="true">
+        <div class="modal-content">
+          <h2>New Assignment</h2>
+          <form id="assignForm">
+            <label for="asmName">Assignment name</label>
+            <input id="asmName" name="asmName" type="text" required placeholder="Enter assignment name">
+
+            <label for="asmDesc">Assignment description</label>
+            <textarea id="asmDesc" name="asmDesc" rows="4" placeholder="Describe the assignment"></textarea>
+
+            <label for="asmDeadline">Deadline</label>
+            <input id="asmDeadline" name="asmDeadline" type="date" required>
+
+            <label for="asmTotal">Total mark</label>
+            <input id="asmTotal" name="asmTotal" type="number" min="0" required placeholder="e.g. 100">
+
+            <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+              <button type="button" id="cancelAssign" class="ghost">Cancel</button>
+              <button type="submit">Create (frontend only)</button>
+            </div>
+          </form>
+          <div id="assignMsg" style="margin-top:10px;color:var(--muted)"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <script>
+      // Load tasks for admin
+      async function loadTasks(){
+        
+        const s = document.getElementById('status');
+        try{
+          const r = await fetch('/api/admin/tasks');
+          const data = await r.json();
+          const list = document.getElementById('tasksList');
+          list.innerHTML = '';
+          if (!r.ok) { s.textContent = data.error || 'Failed to load'; return; }
+          data.tasks.forEach(t => {
+            const li = document.createElement('li');
+            li.className = 'tasks-list-item';
+            const owner = (t.owner && t.owner.email) ? t.owner.email : (t.owner || 'unknown');
+            li.innerHTML = `<strong>${t.id} — ${t.title}</strong> <small style="color:var(--muted)">owner: ${owner} • ${new Date(t.createdAt).toLocaleString()}</small>`;
+            list.appendChild(li);
+          });
+          s.textContent = '';
+        }catch(err){
+          s.textContent = 'Network error while fetching tasks.';
+        }
+      }
+
+      // Modal show/hide
+      const assignBtn = document.getElementById('assignBtn');
+      const assignModal = document.getElementById('assignModal');
+      const cancelAssign = document.getElementById('cancelAssign');
+      const assignForm = document.getElementById('assignForm');
+      const assignMsg = document.getElementById('assignMsg');
+
+      function openModal(){ assignModal.style.display = 'flex'; assignModal.setAttribute('aria-hidden','false'); }
+      function closeModal(){ assignModal.style.display = 'none'; assignModal.setAttribute('aria-hidden','true'); assignMsg.textContent = ''; assignForm.reset(); }
+
+      assignBtn.addEventListener('click', openModal);
+      cancelAssign.addEventListener('click', closeModal);
+
+      // Submit form to backend to create assignment (admin-only)
+      assignForm.addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        assignMsg.textContent = '';
+        const name = document.getElementById('asmName').value.trim();
+        const desc = document.getElementById('asmDesc').value.trim();
+        const deadline = document.getElementById('asmDeadline').value; // yyyy-mm-dd
+        const total = document.getElementById('asmTotal').value;
+        if (!name || !deadline || total === '') { assignMsg.style.color = '#b91c1c'; assignMsg.textContent = 'Please fill required fields.'; return; }
+
+        try {
+          const r = await fetch('/api/admin/assignments', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name, description: desc, deadline, totalMark: total }) });
+          const data = await r.json();
+          if (!r.ok) { assignMsg.style.color = '#b91c1c'; assignMsg.textContent = data.error || 'Failed to create assignment'; return; }
+          assignMsg.style.color = '#064e3b';
+          assignMsg.textContent = `Assignment saved: ${data.assignment.name} (id ${data.assignment.id})`;
+          // refresh assignments list and close modal shortly
+          loadAssignments();
+          setTimeout(closeModal, 900);
+        } catch (err) {
+          console.error(err);
+          assignMsg.style.color = '#b91c1c'; assignMsg.textContent = 'Network error';
+        }
+      });
+
+      // assignments cache + paging/sort state
+      let assignmentsCache = [];
+      let assignSortField = 'createdAt';
+      let assignSortDir = -1; // -1 desc, 1 asc
+      let assignPage = 1;
+      const assignPageSize = 5;
+
+      async function loadAssignments(){
+        try{
+          const r = await fetch('/api/admin/assignments');
+          const data = await r.json();
+          const list = document.getElementById('assignmentsList');
+          list.innerHTML = '';
+          if (!r.ok) { list.innerHTML = '<li>Failed to load assignments</li>'; return; }
+          assignmentsCache = data.assignments || [];
+          // render bulleted list
+          assignmentsCache.forEach(a => {
+            const li = document.createElement('li');
+            li.className = 'tasks-list-item';
+            const creator = a.createdBy?.email || 'unknown';
+            li.innerHTML = `<strong>${a.id} — ${a.name}</strong><small style="display:block;color:var(--muted)">${a.description || ''} • due: ${new Date(a.deadline).toLocaleDateString()} • total: ${a.totalMark} • created by: ${creator} • ${new Date(a.createdAt).toLocaleString()}</small>`;
+            list.appendChild(li);
+          });
+          renderAssignmentsTable();
+        }catch(err){ console.error(err); }
+      }
+
+      // Sorting helper
+      function sortAssignments(arr){
+        const f = assignSortField;
+        const dir = assignSortDir;
+        return arr.slice().sort((a,b)=>{
+          let va = a[f];
+          let vb = b[f];
+          // support nested createdBy.email
+          if (f === 'createdBy') { va = a.createdBy?.email || ''; vb = b.createdBy?.email || ''; }
+          if (f === 'createdAt' || f === 'deadline') { va = new Date(va); vb = new Date(vb); }
+          if (va < vb) return -1 * dir; if (va > vb) return 1 * dir; return 0;
+        });
+      }
+
+      // Render table with current sort/page
+      function renderAssignmentsTable(){
+        const tbody = document.querySelector('#assignmentsTable tbody');
+        tbody.innerHTML = '';
+        const sorted = sortAssignments(assignmentsCache);
+        const total = sorted.length;
+        const pages = Math.max(1, Math.ceil(total / assignPageSize));
+        if (assignPage > pages) assignPage = pages;
+        const start = (assignPage -1) * assignPageSize;
+        const pageItems = sorted.slice(start, start + assignPageSize);
+        pageItems.forEach(a => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${a.id}</td>
+            <td>${escapeHtml(a.name)}</td>
+            <td>${escapeHtml(a.description || '')}</td>
+            <td>${new Date(a.deadline).toLocaleDateString()}</td>
+            <td>${a.totalMark}</td>
+            <td>${a.createdBy?.email || 'unknown'}</td>
+            <td>${new Date(a.createdAt).toLocaleString()}</td>
+            <td style="text-align:right"><div class="table-actions"><button class="btn-edit" data-id="${a.id}">Edit</button><button class="btn-delete" data-id="${a.id}">Delete</button></div></td>
+          `;
+          tbody.appendChild(tr);
+        });
+        // update pager
+        document.getElementById('assignCount').textContent = `${total} assignments`;
+        document.getElementById('assignPageInfo').textContent = `Page ${assignPage} / ${pages}`;
+        document.getElementById('assignPrev').disabled = assignPage <= 1;
+        document.getElementById('assignNext').disabled = assignPage >= pages;
+      }
+
+      // Pager handlers
+      document.addEventListener('click', (e)=>{
+        if (e.target && e.target.id === 'assignPrev') { assignPage = Math.max(1, assignPage -1); renderAssignmentsTable(); }
+        if (e.target && e.target.id === 'assignNext') { assignPage++; renderAssignmentsTable(); }
+      });
+
+      // Header sorting
+      document.addEventListener('click', (e)=>{
+        if (e.target && e.target.closest('th') && e.target.closest('th').dataset && e.target.closest('th').dataset.field){
+          const field = e.target.closest('th').dataset.field;
+          if (assignSortField === field) assignSortDir = -assignSortDir; else { assignSortField = field; assignSortDir = 1; }
+          renderAssignmentsTable();
+        }
+      });
+
+      // Delegated edit/delete handler
+      document.querySelector('#assignmentsTable tbody').addEventListener('click', async (e)=>{
+        const editBtn = e.target.closest('.btn-edit');
+        const delBtn = e.target.closest('.btn-delete');
+        if (editBtn){
+          const id = editBtn.dataset.id;
+          const item = assignmentsCache.find(x=>String(x.id)===String(id));
+          if (!item) return alert('Item not found');
+          // populate edit modal
+          document.getElementById('editAsmId').value = item.id;
+          document.getElementById('editAsmName').value = item.name;
+          document.getElementById('editAsmDesc').value = item.description || '';
+          document.getElementById('editAsmDeadline').value = new Date(item.deadline).toISOString().slice(0,10);
+          document.getElementById('editAsmTotal').value = item.totalMark;
+          document.getElementById('editMsg').textContent = '';
+          document.getElementById('editAssignModal').style.display = 'flex';
+          document.getElementById('editAssignModal').setAttribute('aria-hidden','false');
+        }
+        if (delBtn){
+          const id = delBtn.dataset.id;
+          if (!confirm('Delete assignment id '+id+' ?')) return;
+          try{
+            const r = await fetch(`/api/admin/assignments/${id}`, { method: 'DELETE' });
+            if (!r.ok) { const d=await r.json(); return alert(d.error||'Failed to delete'); }
+            // reload
+            await loadAssignments();
+          }catch(err){ alert('Network error'); }
+        }
+      });
+
+      // Edit modal handlers
+      document.getElementById('cancelEdit').addEventListener('click', ()=>{ document.getElementById('editAssignModal').style.display='none'; document.getElementById('editAssignModal').setAttribute('aria-hidden','true'); });
+      document.getElementById('editAssignForm').addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        const id = document.getElementById('editAsmId').value;
+        const name = document.getElementById('editAsmName').value.trim();
+        const desc = document.getElementById('editAsmDesc').value.trim();
+        const deadline = document.getElementById('editAsmDeadline').value;
+        const total = document.getElementById('editAsmTotal').value;
+        try{
+          const r = await fetch(`/api/admin/assignments/${id}`, { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name, description: desc, deadline, totalMark: total }) });
+          const d = await r.json();
+          if (!r.ok) { document.getElementById('editMsg').style.color='#b91c1c'; document.getElementById('editMsg').textContent = d.error||'Failed to update'; return; }
+          document.getElementById('editMsg').style.color='#064e3b'; document.getElementById('editMsg').textContent='Saved';
+          await loadAssignments();
+          setTimeout(()=>{ document.getElementById('editAssignModal').style.display='none'; document.getElementById('editAssignModal').setAttribute('aria-hidden','true'); },600);
+        }catch(err){ document.getElementById('editMsg').style.color='#b91c1c'; document.getElementById('editMsg').textContent='Network error'; }
+      });
+      
+      // Simple escape to avoid inserting raw HTML from server
+      function escapeHtml(str){
+        return String(str).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':"&#39;"}[m]; });
+      }
+
+      // View assignments button: fetch and show table
+      const viewAssignBtn = document.getElementById('viewAssignBtn');
+      viewAssignBtn.addEventListener('click', async () => {
+        const container = document.getElementById('assignmentsTableContainer');
+        // toggle visibility
+        if (container.style.display === 'none'){
+          try{
+            const r = await fetch('/api/admin/assignments');
+            const data = await r.json();
+            if (!r.ok) { alert('Failed to load assignments'); return; }
+            renderAssignmentsTable(data.assignments);
+            container.style.display = 'block';
+            // scroll into view
+            container.scrollIntoView({behavior:'smooth', block:'start'});
+          }catch(err){ alert('Network error while loading assignments'); }
+        } else {
+          container.style.display = 'none';
+        }
+      });
+
+      document.getElementById('refreshTasks').addEventListener('click', loadTasks);
+ 
+      document.getElementById('logout').addEventListener('click', async () => {
+         await fetch('/api/logout', { method: 'POST' });
+         window.location.href = '/login.html';
+       });
+ 
+       // Initial load
+       loadTasks();
+       loadAssignments();
+     </script>
+   </body>
+ </html>

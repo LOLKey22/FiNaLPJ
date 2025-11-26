@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Simple Task Manager — Login</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="center-wrap">
+      <main class="card">
+        <div class="brand">
+          <div class="logo">TM</div>
+          <div>
+            <div class="app-title">TM — Task Manager</div>
+            <div class="note">A colorful demo: create tasks, admin can view all.</div>
+          </div>
+        </div>
+
+        <h1>Sign in</h1>
+
+        <form id="loginForm" autocomplete="on">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" required placeholder="you@example.com">
+
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" required placeholder="Password (min 4 chars)">
+
+          <button type="submit">Sign in</button>
+        </form>
+
+        <div id="message" aria-live="polite"></div>
+
+        <p class="note">Use demo accounts from README (admin or user).</p>
+      </main>
+
+      <aside class="panel">
+        <h2 style="margin-top:0">Welcome</h2>
+        <p class="note">This demo shows how a regular user can create tasks and an admin can view all tasks.</p>
+        <p class="note">Demo admin: <strong>admin@example.com</strong></p>
+      </aside>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>

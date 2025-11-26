@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Home — Tasks</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="center-wrap">
+      <aside class="sidebar">
+        <div style="margin-bottom:12px;font-weight:700">Menu</div>
+        <button id="viewAssignmentsBtn" class="sidebar-btn" aria-pressed="false">View assignments</button>
+        <button class="sidebar-btn ghost" disabled>Reports (coming)</button>
+        <button class="sidebar-btn ghost" disabled>Settings (coming)</button>
+      </aside>
+
+      <main class="card">
+        <div class="brand">
+          <div class="logo">FT</div>
+          <div>
+            <div class="app-title">FiNaLPJ — Tasks</div>
+          </div>
+        </div>
+
+        <div class="user-header">
+          <h1>Your Tasks</h1>
+          <div class="user-info" id="userInfo">Loading user...</div>
+        </div>
+
+        <!-- Task creation and filters removed for a simplified user view -->
+
+        <h2 style="margin-top:18px">Assignments</h2>
+        <!-- View button moved to left sidebar -->
+
+        <div id="assignmentsTableWrap" style="display:none;margin-top:12px;overflow:auto">
+          <div id="assignLoader" style="display:none;margin-bottom:10px"><span class="loader"></span></div>
+          <table id="assignmentsTable" class="assignments-table" style="width:100%;border-collapse:collapse">
+            <thead>
+              <tr>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid #e6e6e6">ID</th>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid #e6e6e6">Name</th>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid #e6e6e6">Description</th>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid #e6e6e6">Deadline</th>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid #e6e6e6">Total</th>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid #e6e6e6">Created By</th>
+                <th style="text-align:left;padding:8px;border-bottom:1px solid #e6e6e6">Created At</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <button id="logout" style="margin-top:18px">Logout</button>
+      </main>
+
+  <!-- left sidebar added; aside removed previously -->
+    </div>
+
+    <script>
+      // Get current user; redirect to login if not authenticated
+      async function loadMe(){
+        try{
+          const r = await fetch('/api/me');
+          const data = await r.json();
+          if (!data.ok || !data.user) { window.location.href = '/login.html'; return; }
+          document.getElementById('userInfo').textContent = `${data.user.name} — ${data.user.email}`;
+        }catch(err){ console.error('Failed to load user', err); window.location.href = '/login.html'; }
+      }
+
+      // Escape helper
+      function escapeHtml(str){ return String(str).replace(/[&<>\\\"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":"&#39;"}[m]; }); }
+
+      // Load assignments for regular user
+      async function loadAssignmentsForUser(){
+        try{
+          const loader = document.getElementById('assignLoader');
+          const tbody = document.querySelector('#assignmentsTable tbody');
+          tbody.innerHTML = '';
+          loader.style.display = 'block';
+          const r = await fetch('/api/assignments');
+          const data = await r.json();
+          loader.style.display = 'none';
+          if (!r.ok) return;
+          if (!data.assignments || data.assignments.length === 0){
+            const tr = document.createElement('tr');
+            tr.className = 'empty-row';
+            tr.innerHTML = `<td colspan="7">No assignments available</td>`;
+            tbody.appendChild(tr);
+            return;
+          }
+          data.assignments.forEach(a => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${a.id}</td>
+              <td>${escapeHtml(a.name)}</td>
+              <td>${escapeHtml(a.description || '')}</td>
+              <td>${new Date(a.deadline).toLocaleDateString()}</td>
+              <td>${a.totalMark}</td>
+              <td>${a.createdBy?.email || 'unknown'}</td>
+              <td>${new Date(a.createdAt).toLocaleString()}</td>
+            `;
+            tbody.appendChild(tr);
+          });
+        }catch(err){ console.error('Failed to load assignments for user',err); document.getElementById('assignLoader').style.display='none'; }
+      }
+
+      const viewBtn = document.getElementById('viewAssignmentsBtn');
+      document.getElementById('viewAssignmentsBtn').addEventListener('click', async ()=>{
+        const wrap = document.getElementById('assignmentsTableWrap');
+        const isHidden = wrap.style.display === 'none' || wrap.style.display === '';
+        if (isHidden){
+          await loadAssignmentsForUser();
+          wrap.style.display = 'block';
+          viewBtn.classList.add('active');
+          viewBtn.setAttribute('aria-pressed','true');
+        } else {
+          wrap.style.display = 'none';
+          viewBtn.classList.remove('active');
+          viewBtn.setAttribute('aria-pressed','false');
+        }
+      });
+
+      document.getElementById('logout').addEventListener('click', async ()=>{
+        await fetch('/api/logout', { method: 'POST' });
+        window.location.href = '/login.html';
+      });
+
+      // Initialize
+      loadMe();
+      loadAssignmentsForUser();
+    </script>
+  </body>
+</html>

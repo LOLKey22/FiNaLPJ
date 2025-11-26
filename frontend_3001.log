@@ -1,0 +1,24 @@
+::1 - - [25/Nov/2025 20:08:49] "HEAD /login.html HTTP/1.1" 200 -
+::1 - - [25/Nov/2025 20:08:49] "HEAD /home.html HTTP/1.1" 200 -
+::1 - - [25/Nov/2025 20:08:49] "HEAD /admin.html HTTP/1.1" 200 -
+::1 - - [25/Nov/2025 20:08:49] "GET /login.html HTTP/1.1" 200 -
+::1 - - [25/Nov/2025 20:08:50] "GET /styles.css HTTP/1.1" 200 -
+::1 - - [25/Nov/2025 20:08:50] "GET /script.js HTTP/1.1" 200 -
+::1 - - [25/Nov/2025 20:08:50] code 404, message File not found
+::1 - - [25/Nov/2025 20:08:50] "GET /favicon.ico HTTP/1.1" 404 -
+::1 - - [25/Nov/2025 20:09:06] code 501, message Unsupported method ('POST')
+::1 - - [25/Nov/2025 20:09:06] "POST /api/login HTTP/1.1" 501 -
+::1 - - [25/Nov/2025 20:09:25] code 501, message Unsupported method ('POST')
+::1 - - [25/Nov/2025 20:09:25] "POST /api/login HTTP/1.1" 501 -
+::1 - - [25/Nov/2025 20:09:26] code 501, message Unsupported method ('POST')
+::1 - - [25/Nov/2025 20:09:26] "POST /api/login HTTP/1.1" 501 -
+::1 - - [25/Nov/2025 20:09:38] code 501, message Unsupported method ('POST')
+::1 - - [25/Nov/2025 20:09:38] "POST /api/login HTTP/1.1" 501 -
+::1 - - [25/Nov/2025 20:09:41] code 501, message Unsupported method ('POST')
+::1 - - [25/Nov/2025 20:09:41] "POST /api/login HTTP/1.1" 501 -
+::1 - - [25/Nov/2025 20:09:42] code 501, message Unsupported method ('POST')
+::1 - - [25/Nov/2025 20:09:42] "POST /api/login HTTP/1.1" 501 -
+::1 - - [25/Nov/2025 20:09:42] code 501, message Unsupported method ('POST')
+::1 - - [25/Nov/2025 20:09:42] "POST /api/login HTTP/1.1" 501 -
+::1 - - [25/Nov/2025 20:09:42] code 501, message Unsupported method ('POST')
+::1 - - [25/Nov/2025 20:09:42] "POST /api/login HTTP/1.1" 501 -
